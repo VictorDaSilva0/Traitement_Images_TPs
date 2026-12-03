@@ -132,21 +132,23 @@ def segmenter_caracteres(date_binaire):
             if bas - haut + 1 >= HAUTEUR_MIN_CARACTERE]
 
 
-def localiser_premier_caractere(date_binaire):
-    """Rectangle (x, y, largeur, hauteur) du premier caractère de la date, ou None.
-
-    La date se lit de bas en haut : le premier caractère est le segment le plus bas.
-    La projection en colonnes de cette seule bande de lignes donne sa largeur.
-    """
-    caracteres = segmenter_caracteres(date_binaire)
-    if len(caracteres) == 0:
-        return None
-    haut, bas = caracteres[-1]
-
+def delimiter_caractere(date_binaire, haut, bas):
+    """Rectangle (x, y, largeur, hauteur) du caractère situé entre les lignes haut et bas.
+    La projection en colonnes de cette seule bande de lignes donne sa largeur."""
     _, projection_colonnes = compter_pixels_blancs(date_binaire[haut:bas + 1, :])
     colonnes_caractere = numpy.where(projection_colonnes >= NB_PIXELS_BLANCS_MIN)[0]
     gauche, droite = colonnes_caractere[0], colonnes_caractere[-1]
     return gauche, haut, droite - gauche + 1, bas - haut + 1
+
+
+def localiser_premier_caractere(date_binaire):
+    """Rectangle (x, y, largeur, hauteur) du premier caractère de la date, ou None.
+    La date se lit de bas en haut : le premier caractère est le segment le plus bas."""
+    caracteres = segmenter_caracteres(date_binaire)
+    if len(caracteres) == 0:
+        return None
+    haut, bas = caracteres[-1]
+    return delimiter_caractere(date_binaire, haut, bas)
 
 
 def charger_etalon():
