@@ -26,37 +26,37 @@ En partie oui, une grande partie des bouts de caoutchouc détectés corresponden
 
 # Q6 : La fonction de détection des contours utilisée ultérieurement suppose que les objets sont blancs sur fond noir. En tenant compte de l’apparence des granulats sur l’image originale, expliquer pourquoi une binarisation inverse est nécessaire.
 
-Les granulats sont plus sombres que le béton. Avec une binarisation classique, les pixels au-dessus du seuil (le béton) passent à 255 : le béton devient blanc et les granulats noirs, donc findContours détecterait le béton comme un seul gros objet. Avec la binarisation inverse (THRESH_BINARY_INV), ce sont les pixels sous le seuil qui passent à 255 : les granulats deviennent blancs sur fond noir. C'est aussi nécessaire pour l'ouverture et la fermeture, qui agissent sur les objets blancs.
+Les granulats sont plus sombres que le béton. Avec une binarisation classique, le béton passe en blanc et les granulats en noir. Or findContours cherche des objets blancs sur fond noir : il détecterait le béton comme un seul gros objet. Avec THRESH_BINARY_INV, ce sont les pixels sous le seuil qui passent à 255, donc les granulats sont blancs sur fond noir. C'est aussi ce qu'il faut pour l'ouverture et la fermeture, qui travaillent sur les objets blancs.
 
 # Q7 : Sur l’image binarisée obtenue, les granulats semblent-ils tous correctement détectés ? Si non, quels défauts observe-t-on ?
 
-Non. Les gros granulats sont bien détectés mais l'image binarisée contient 247 objets blancs alors qu'on voit une dizaine de granulats. On observe :
-- beaucoup de petits points blancs isolés (faux positifs) : impuretés, pores, grain du béton ;
-- une fine ligne blanche en haut de l'image, car la première ligne de pixels est plus sombre (défaut d'acquisition) ;
-- des trous noirs et des bords déchiquetés dans les granulats (faux négatifs), surtout sur le bord gauche du gros granulat en haut à droite qui est découpé en plusieurs morceaux.
+Non, la détection n'est pas encore bonne. Les gros granulats sont bien détectés, mais l'image binarisée contient 247 objets blancs alors qu'on voit une dizaine de granulats. On remarque :
+- beaucoup de petits points blancs isolés (faux positifs), qui viennent des impuretés et des pores du béton ;
+- une fine ligne blanche tout en haut de l'image, car la première ligne de pixels est plus sombre que le reste (défaut de l'image) ;
+- des trous et des bords irréguliers dans certains granulats (faux négatifs), en particulier le gros granulat en haut à droite, qui est coupé en plusieurs morceaux.
 
 # Q8 : Pourquoi l’ouverture supprime-t-elle les impuretés ? Votre réponse doit faire apparaître les mots « érosion » et « dilatation ».
 
-L'ouverture est une érosion suivie d'une dilatation avec le même élément structurant (carré 6x6). L'érosion ne garde un pixel blanc que si l'élément structurant tient entièrement dans l'objet : les impuretés plus petites que 6x6 disparaissent complètement, les granulats sont seulement amincis. La dilatation redonne ensuite aux granulats leur taille d'origine, mais elle ne peut pas faire réapparaître les impuretés puisqu'il ne reste plus aucun de leurs pixels. On passe de 247 objets à 19 objets.
+L'ouverture est une érosion suivie d'une dilatation avec le même élément structurant (un carré 6x6). L'érosion garde un pixel blanc seulement si le carré 6x6 centré sur ce pixel est entièrement dans l'objet. Les impuretés plus petites que le carré disparaissent complètement, alors que les granulats sont juste amincis. La dilatation redonne ensuite aux granulats leur taille d'origine, et elle ne peut pas faire revenir les impuretés puisqu'il n'en reste plus aucun pixel. On passe de 247 à 19 objets.
 
 # Q9 : Que se passerait-il si le traitement 3 était réalisé avant le traitement 2 ?
 
-La fermeture agirait aussi sur les impuretés : les petits points proches les uns des autres seraient soudés en taches plus grandes que le carré 6x6, que l'ouverture ne pourrait plus supprimer. Les impuretés collées au bord des granulats y seraient aussi rattachées. En testant, on obtient 20 objets au lieu de 15 et les granulats sont plus gros (24543.5 px -> 25555.5 px pour le plus gros).
+Si on fait la fermeture avant l'ouverture, la fermeture agit aussi sur les impuretés : des petits points proches les uns des autres se collent et forment des taches plus grandes que le carré 6x6, que l'ouverture ne peut plus enlever. Nous l'avons testé : avec l'ordre inversé, on obtient 20 objets au lieu de 15, et les granulats sont un peu plus gros (24543.5 px -> 25555.5 px pour le plus gros, soit +4 %).
 
 # Q10 : Le nombre de granulats détectés correspond-il visuellement à ce qu’on observe sur l’image ? Si ce n’est pas le cas, proposer une explication.
 
-Non, on détecte 15 granulats alors qu'on en voit 6 gros (n°4, 5, 7, 9, 12, 15) et environ 4 petits (n°8, 10, 11, 13). Les autres sont des artefacts :
-- n°1 et 14 (9.5 et 21 px) : des fragments dans les coins de l'image. Ils survivent à l'ouverture car OpenCV n'érode pas les objets depuis l'extérieur de l'image ;
-- n°2 : le coin en bas à gauche de l'image qui est plus sombre ;
-- n°3 : une tache ronde plus claire que les granulats, sûrement un pore ou une bulle d'air ;
-- n°6 : une petite impureté un peu plus grande que le carré 6x6.
+Non, 15 c'est trop. À l'œil, on compte six granulats bien visibles (n°4, 5, 7, 9, 12 et 15) et quatre petites taches sombres qui peuvent être de petits granulats (n°8, 10, 11 et 13). Les autres objets sont des erreurs de détection :
+- n°1 et 14 (9.5 et 21 px) : petits morceaux dans les coins de l'image, que l'ouverture n'a pas supprimés car ils touchent le bord ;
+- n°2 (147 px) : coin en bas à gauche, plus sombre que le reste de l'image ;
+- n°3 (234 px) : tache ronde plus claire que les granulats, sûrement un pore ou une bulle d'air ;
+- n°6 (67.5 px) : petite impureté un peu plus grande que le carré 6x6.
 
-On pourrait les éliminer avec une aire minimale. De plus, les granulats 4 et 15 touchent le bord de l'image donc ils sont coupés.
+On pourrait les enlever en imposant une aire minimale ou avec une ouverture plus forte. De plus, les granulats n°4 et 15 touchent le bord de l'image : ils sont coupés, donc leur aire est sous-estimée.
 
 # Q11 : Quelle est l’aire moyenne des granulats. En quelle unité est exprimée cette aire ?
 
-L'aire moyenne est de 3816.97 px. Elle est exprimée en pixels (pixels carrés), pas en unité physique : pour l'avoir en mm² il faudrait connaître la taille réelle d'un pixel (étalonnage avec une règle par exemple).
+L'aire moyenne est de 3816.97 px. C'est une surface exprimée en pixels (des pixels carrés), on n'a pas d'unité physique. Pour avoir une valeur en mm², il faudrait connaître la taille réelle d'un pixel, par exemple en photographiant une règle à côté de l'échantillon. On voit aussi des demi-pixels : contourArea calcule l'aire du polygone qui passe par le centre des pixels du contour, ce qui donne une valeur un peu plus petite que le nombre de pixels de l'objet.
 
 # Q12 : L’aire moyenne semble-t-elle être un indicateur pertinent pour décrire cette population de granulats ?
 
-Non. Les aires sont très dispersées (de 9.5 px à 24543.5 px, écart-type de 6878 px, plus grand que la moyenne). Seuls 4 granulats sur 15 dépassent la moyenne et les 6 plus gros représentent 98 % de la surface totale. La médiane (163 px) est 23 fois plus petite que la moyenne, qui ne représente donc aucun granulat réel. Elle est en plus faussée par les fausses détections. Il vaudrait mieux donner la répartition des tailles (histogramme), la médiane, ou le pourcentage de surface occupé par le caoutchouc (13 % de l'image).
+Non, la moyenne n'est pas très représentative ici. Les tailles sont très différentes, de 9.5 à 24543.5 px : seuls 4 granulats sur 15 sont au-dessus de la moyenne, et les six plus gros font presque toute la surface de caoutchouc. La moyenne est aussi faussée par les fausses détections. Il vaudrait mieux donner la répartition des tailles (avec un histogramme par exemple), la médiane (163 px), ou le pourcentage de l'image occupé par le caoutchouc, ici environ 13 %.
