@@ -10,7 +10,7 @@ IMAGE_PATH = DOSSIER / "boules.png"
 VIDEO_PATH = DOSSIER / "billes.mp4"
 
 # Dans OpenCV, H est compris entre 0 et 179. Le rouge se trouve de part et
-# d'autre de la discontinuité de la teinte : il faut donc deux intervalles.
+# d'autre de la discontinuite de la teinte : il faut donc deux intervalles.
 HUE_BAS_1 = np.array((0, 80, 40), dtype=np.uint8)
 HUE_HAUT_1 = np.array((12, 255, 255), dtype=np.uint8)
 HUE_BAS_2 = np.array((168, 80, 40), dtype=np.uint8)
@@ -39,10 +39,10 @@ def nettoyer_masque(masque):
 
 def detecter_bille(image_bgr, centre_precedent=None, rayon_precedent=None):
     """
-    Détecte la bille rouge.
+    Detecte la bille rouge.
 
-    Après la première détection, la recherche est limitée à une région autour
-    de sa position précédente afin de réduire le nombre de pixels traités.
+    Apres la premiere detection, la recherche est limitee a une region autour
+    de sa position precedente afin de reduire le nombre de pixels traites.
     Retourne (centre, rayon, masque) ou (None, None, masque).
     """
     hauteur, largeur = image_bgr.shape[:2]
@@ -91,22 +91,22 @@ def traiter_image(afficher=True):
     chemin_canal_rouge = DOSSIER / "canal_rouge.png"
     if not cv2.imwrite(str(chemin_canal_rouge), canal_rouge):
         raise OSError(f"Impossible d'enregistrer {chemin_canal_rouge}")
-    print(f"Canal rouge enregistré dans : {chemin_canal_rouge.name}")
+    print(f"Canal rouge enregistre dans : {chemin_canal_rouge.name}")
 
     centre, rayon, masque = detecter_bille(image)
     if centre is None:
-        print("Aucune bille rouge détectée sur l'image.")
+        print("Aucune bille rouge detectee sur l'image.")
         resultat = image.copy()
     else:
         resultat = image.copy()
         cv2.circle(resultat, centre, rayon, (0, 255, 0), 2)
         cv2.circle(resultat, centre, 3, (255, 0, 0), -1)
-        print(f"Bille détectée : centre={centre}, rayon={rayon} px")
+        print(f"Bille detectee : centre={centre}, rayon={rayon} px")
 
     if afficher:
         cv2.imshow("Canal rouge", canal_rouge)
-        cv2.imshow("Masque HSV nettoyé", masque)
-        cv2.imshow("Bille détectée", resultat)
+        cv2.imshow("Masque HSV nettoye", masque)
+        cv2.imshow("Bille detectee", resultat)
         cv2.waitKey(0)
         cv2.destroyAllWindows()
 
@@ -114,7 +114,7 @@ def traiter_image(afficher=True):
 def traiter_video(afficher=True):
     capture = cv2.VideoCapture(str(VIDEO_PATH))
     if not capture.isOpened():
-        raise FileNotFoundError(f"Impossible d'ouvrir la vidéo : {VIDEO_PATH}")
+        raise FileNotFoundError(f"Impossible d'ouvrir la video : {VIDEO_PATH}")
 
     fps = capture.get(cv2.CAP_PROP_FPS)
     delai = max(1, int(1000 / fps)) if fps > 0 else 33
@@ -162,7 +162,7 @@ def traiter_video(afficher=True):
                 if cv2.waitKey(delai) & 0xFF == ord("q"):
                     break
 
-        print(f"Images vidéo traitées : {numero_image}")
+        print(f"Images video traitees : {numero_image}")
     finally:
         capture.release()
         if afficher:
@@ -171,7 +171,7 @@ def traiter_video(afficher=True):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="TP3 : détection et suivi d'une bille rouge avec OpenCV."
+        description="TP3 : detection et suivi d'une bille rouge avec OpenCV."
     )
     parser.add_argument(
         "--image-only",
